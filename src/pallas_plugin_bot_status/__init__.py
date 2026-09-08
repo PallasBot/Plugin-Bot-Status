@@ -131,6 +131,7 @@ __plugin_meta__ = PluginMetadata(
         "menu_data": [
             {
                 "func": "牛牛在吗",
+                "group": "在线状态",
                 "trigger_method": "on_cmd",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛在吗",
@@ -143,6 +144,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "我的牛牛",
+                "group": "在线状态",
                 "trigger_method": "on_cmd",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "我的牛牛",
@@ -152,6 +154,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "发送测试邮件",
+                "group": "通知与报数",
                 "trigger_method": "on_cmd",
                 "trigger_scene": SCENE_PRIVATE,
                 "trigger_condition": "测试邮件",
@@ -161,6 +164,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "离线邮件",
+                "group": "通知与报数",
                 "trigger_method": "on_cmd",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "离线邮件",
@@ -170,6 +174,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "牛牛依次报数",
+                "group": "通知与报数",
                 "trigger_method": "on_cmd",
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "牛牛报数 / 牛牛出列",
