@@ -6,11 +6,15 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12,<4.0"
 dependencies = [
-    "aiosmtplib>=5.0.0",
+    "aiosmtplib>=5.1.2",
     "httpx[socks]>=0.28.1",
     "nonebot2>=2.4.0",
     "nonebot-adapter-onebot>=2.4.6",
     "nonebot-plugin-apscheduler>=0.5.0",
+    "anyio>=4.14.2",
+    "certifi>=2026.10.19",
+    "msgpack>=1.2.1",
+    "multidict>=6.9.1",
 ]
 
 [dependency-groups]
@@ -36,3 +40,13 @@ pallas-plugin-bot-status = ["pallas_plugin_bot_status"]
 [tool.nonebot.adapters]
 "@local" = []
 nonebot-adapter-onebot = [{ name = "OneBot V11", module_name = "nonebot.adapters.onebot.v11" }]
+
+# 传递依赖安全下限。
+[tool.uv]
+constraint-dependencies = [
+    "aiosmtplib>=5.1.2",
+    "anyio>=4.14.2",
+    "certifi>=2026.10.19",
+    "msgpack>=1.2.1",
+    "multidict>=6.9.1",
+]
