@@ -3,9 +3,10 @@
 本文件依据 git tag 历史整理，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 新提交合入后请在 `## [Unreleased]` 下记录，发布时随版本 tag 归档。
 
-## [Unreleased]
+## [4.0.34] - 2026-12-15
 
 - chore(deps): 声明 aiosmtplib、anyio、certifi、msgpack、multidict 运行时安全下限
+- 优化状态空列表、报数无在线牛牛与邮件配置/离线邮件参数提示，去掉内部配置键名
 
 ## [4.0.33] - 2026-09-08
 

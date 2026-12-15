@@ -63,9 +63,9 @@ __plugin_meta__ = PluginMetadata(
     usage=join_usage(
         usage_line("牛牛在吗", "查看在线和离线情况"),
         usage_line("牛牛报数 / 牛牛出列", "群内在线牛牛依次报到"),
-        usage_line("测试邮件", "超管测试 SMTP"),
-        usage_line("离线邮件", "超管向离线牛牛号主发送提醒"),
-        usage_line("离线邮件 <QQ>", "仅向指定离线牛牛号主发送"),
+        usage_line("测试邮件", "测试邮件通知配置"),
+        usage_line("离线邮件", "向离线牛牛号主发送提醒"),
+        usage_line("离线邮件 <QQ号>", "仅向指定离线牛牛号主发送"),
     ),
     type="application",
     homepage=PLUGIN_HOMEPAGE,
@@ -137,10 +137,7 @@ __plugin_meta__ = PluginMetadata(
                 "trigger_condition": "牛牛在吗",
                 "command_permission": "bot_status.status",
                 "brief_des": "查看在线情况",
-                "detail_des": (
-                    "列出当前在线和离线的牛牛；名册范围可按配置决定是看本机、协议端登记还是更大范围。"
-                    "如果离线太久，还会按配置触发邮件提醒。"
-                ),
+                "detail_des": "查看当前在线和离线的牛牛列表。",
             },
             {
                 "func": "我的牛牛",
@@ -160,7 +157,7 @@ __plugin_meta__ = PluginMetadata(
                 "trigger_condition": "测试邮件",
                 "command_permission": "bot_status.test_mail",
                 "brief_des": "发送测试邮件",
-                "detail_des": "向当前配置的通知邮箱发送一封测试邮件，确认 SMTP 是否可用。",
+                "detail_des": "向通知邮箱发送一封测试邮件，确认邮件配置可用。",
             },
             {
                 "func": "离线邮件",
@@ -170,7 +167,7 @@ __plugin_meta__ = PluginMetadata(
                 "trigger_condition": "离线邮件",
                 "command_permission": "bot_status.offline_mail",
                 "brief_des": "向离线牛牛号主发信",
-                "detail_des": ("根据当前离线名册，向各离线牛牛号主的 QQ 邮箱发送提醒；可带 QQ 号仅通知指定牛牛。"),
+                "detail_des": "向当前离线牛牛的号主 QQ 邮箱发送提醒；可带 QQ 号只通知指定牛牛。",
             },
             {
                 "func": "牛牛依次报数",
@@ -191,7 +188,7 @@ __plugin_meta__ = PluginMetadata(
                 chunks=[
                     {
                         "title": "查看在线情况",
-                        "content": ("发送「牛牛在吗」可查看当前在线与离线的牛牛列表；具体可见范围取决于实例配置。"),
+                        "content": "发送「牛牛在吗」可查看当前在线与离线的牛牛列表。",
                         "keywords": "在吗,在线,离线,状态,活着",
                     },
                     {
@@ -202,16 +199,14 @@ __plugin_meta__ = PluginMetadata(
                     {
                         "title": "离线邮件",
                         "content": (
-                            "超管可发送「离线邮件」，向当前离线牛牛的号主 QQ 邮箱发送提醒；"
-                            "也可发送「离线邮件 <QQ>」仅通知指定离线牛牛。"
+                            "发送「离线邮件」可向当前离线牛牛的号主 QQ 邮箱发送提醒；"
+                            "也可发送「离线邮件 <QQ号>」仅通知指定离线牛牛。"
                         ),
                         "keywords": "离线邮件,号主,提醒,手动",
                     },
                     {
                         "title": "自动离线通知",
-                        "content": (
-                            "若牛牛离线过久且已配置 SMTP，系统可能自动向号主发信；私聊「测试邮件」可验证 SMTP。"
-                        ),
+                        "content": ("牛牛离线过久时会尝试向号主发送提醒邮件；私聊「测试邮件」可检查邮件通知是否正常。"),
                         "keywords": "邮件,离线,通知,测试邮件",
                     },
                 ],
@@ -432,7 +427,7 @@ async def handle_local_bot_status(bot: Bot, event: MessageEvent) -> None:
 async def handle_bot_count(bot: Bot, event: MessageEvent) -> None:
     """处理牛牛报数命令"""
     if not isinstance(event, GroupMessageEvent):
-        await bot_count_cmd.finish("牛牛报数仅支持群聊中使用")
+        await bot_count_cmd.finish("牛牛报数仅支持在群聊中使用。")
 
     from pallas.api.platform import federate_ingress_active
 
@@ -451,6 +446,7 @@ async def run_local_bot_count(bot: Bot, event: GroupMessageEvent) -> None:
     """本机模式的后台报数，完成语由最后成功报数的牛牛发送。"""
     group_bot_ids = await list_connected_bots_in_group(event.group_id)
     if not group_bot_ids:
+        await bot.send(event, "当前群没有在线牛牛，暂时无法报数。")
         return
 
     if not await is_command_cooldown_ready(event, "bot_status.count"):

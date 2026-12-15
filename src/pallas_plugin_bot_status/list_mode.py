@@ -124,6 +124,8 @@ def format_federate_status_rosters(
 
 
 def format_local_status(online_bots: dict[int, str], offline_bots: dict[int, str]) -> str:
+    if not online_bots and not offline_bots:
+        return "当前没有可查询的牛牛状态。"
     online_info = ""
     if online_bots:
         bot_info_list = [f"{nickname} ({bot_id})" for bot_id, nickname in online_bots.items()]

@@ -31,9 +31,24 @@ class OwnerNotifyResult:
     notified_owner_ids: tuple[int, ...]
 
 
-def smtp_transport_ready() -> bool:
+SMTP_FIELD_LABELS = (
+    ("smtp_user", "发信账号"),
+    ("smtp_password", "密码或授权码"),
+    ("smtp_server", "SMTP 服务器"),
+    ("smtp_port", "SMTP 端口"),
+)
+
+
+def missing_mail_settings(notice_email: str | None = None) -> list[str]:
     smtp = get_smtp_config()
-    return bool(smtp.smtp_user and smtp.smtp_password and smtp.smtp_server and smtp.smtp_port)
+    missing = [label for field, label in SMTP_FIELD_LABELS if not getattr(smtp, field, None)]
+    if notice_email is not None and not notice_email.strip():
+        missing.append("通知邮箱")
+    return missing
+
+
+def smtp_transport_ready() -> bool:
+    return not missing_mail_settings()
 
 
 def offline_mail_content(bot_id: int, nickname: str, offline_reason: str = "") -> tuple[str, str]:
@@ -213,12 +228,10 @@ async def notify_bot_offline(bot_id: int, nickname: str, offline_reason: str = "
 
 def parse_offline_mail_target(args: Message) -> int | None:
     plain = args.extract_plain_text().strip()
-    if not plain:
+    if not plain or not plain.isdigit():
         return None
-    token = plain.split()[0]
-    if token.isdigit():
-        return int(token)
-    return None
+    value = int(plain)
+    return value if value > 0 else None
 
 
 def offline_bot_label(nickname: str, bot_id: int) -> str:
@@ -242,11 +255,9 @@ def format_owner_notify_summary(results: list[OwnerNotifyResult]) -> str:
             sent_lines.append(f"{bot_label} → 号主 {owner_ids_label(item.notified_owner_ids)}")
         elif item.sent > 0:
             sent_lines.append(f"{bot_label} → 号主 {owner_ids_label(item.notified_owner_ids)}")
-            failed.append(f"{bot_label}: {item.errors[0] if item.errors else '部分号主发送失败'}")
-        elif item.errors:
-            failed.append(f"{bot_label}: {item.errors[0]}")
+            failed.append(f"{bot_label}：邮件发送失败")
         else:
-            failed.append(bot_label)
+            failed.append(f"{bot_label}：邮件发送失败")
 
     parts: list[str] = []
     if sent_lines:
@@ -254,7 +265,7 @@ def format_owner_notify_summary(results: list[OwnerNotifyResult]) -> str:
     if no_admin:
         parts.append(f"未配置号主，已跳过牛牛：{'、'.join(no_admin)}")
     if failed:
-        parts.append(f"发送失败：{'；'.join(failed)}")
+        parts.append("发送失败（请检查邮件配置）：\n" + "\n".join(failed))
     return "\n".join(parts) if parts else "未发送任何邮件"
 
 
@@ -357,32 +368,27 @@ async def handle_offline_mail_command(
         await refresh_command_cooldown(event, OFFLINE_MAIL_COOLDOWN_KEY)
 
     matcher = Matcher()
+    target_text = args.extract_plain_text().strip()
+    target_id = parse_offline_mail_target(args)
+    if target_text and target_id is None:
+        await matcher.finish("用法：离线邮件 [QQ号]；不填 QQ 号会通知全部离线牛牛号主。")
+
     if not smtp_transport_ready():
-        smtp = get_smtp_config()
-        missing: list[str] = []
-        if not smtp.smtp_user:
-            missing.append("PALLAS_SMTP_USER")
-        if not smtp.smtp_password:
-            missing.append("PALLAS_SMTP_PASSWORD")
-        if not smtp.smtp_server:
-            missing.append("PALLAS_SMTP_SERVER")
-        if not smtp.smtp_port:
-            missing.append("PALLAS_SMTP_PORT")
-        await matcher.finish(f"SMTP 配置不完整，缺少: {', '.join(missing)}")
+        missing = "、".join(missing_mail_settings())
+        await matcher.finish(f"邮件配置不完整，缺少：{missing}。请在控制台「通用配置 → 邮件」补齐后重试。")
 
     _, offline_bots = await get_bot_status_info()
-    target_id = parse_offline_mail_target(args)
 
     if target_id is not None:
         nickname = offline_bots.get(target_id)
         if nickname is None:
-            await matcher.finish(f"牛牛 {target_id} 当前不在离线名册中")
+            await matcher.finish(f"QQ {target_id} 不在当前离线列表里，请用「牛牛在吗」核对。")
         targets = {target_id: nickname}
     else:
         targets = offline_bots
 
     if not targets:
-        await matcher.finish("当前没有离线牛牛")
+        await matcher.finish("当前没有离线牛牛。")
 
     if len(targets) == 1:
         bot_id, nickname = next(iter(targets.items()))
@@ -411,22 +417,14 @@ async def handle_test_mail_command(bot, event) -> None:
         await config.refresh_cooldown(STATUS_COOLDOWN_KEY)
 
     cfg = get_bot_status_config()
-    smtp = get_smtp_config()
     mail_config = build_mail_config(cfg.bot_status_notice_email)
 
     if not mail_config.check_params():
-        missing_params: list[str] = []
-        if not smtp.smtp_user:
-            missing_params.append("bot_status_smtp_user")
-        if not smtp.smtp_password:
-            missing_params.append("bot_status_smtp_password")
-        if not smtp.smtp_server:
-            missing_params.append("bot_status_smtp_server")
-        if not cfg.bot_status_notice_email:
-            missing_params.append("bot_status_notice_email")
-
+        missing = "、".join(missing_mail_settings(cfg.bot_status_notice_email))
         matcher = Matcher()
-        await matcher.finish(f"邮箱配置缺少参数: {', '.join(missing_params)}")
+        await matcher.finish(
+            f"邮件配置不完整，缺少：{missing}。请在控制台「通用配置 → 邮件」和「牛牛状态」插件配置中补齐后重试。"
+        )
         return
 
     title: str = "[Test]  这是一封测试邮件"
@@ -443,6 +441,7 @@ Bot ID: {bot.self_id}
     result: str | None = await send_mail(title, content, mail_config)
     matcher = Matcher()
     if result:
-        await matcher.finish(f"测试邮件发送失败: {result}")
+        logger.warning("测试邮件发送失败: {}", result)
+        await matcher.finish("测试邮件发送失败，请检查邮件配置和网络后再试。")
     else:
         await matcher.finish("测试邮件发送成功！")
