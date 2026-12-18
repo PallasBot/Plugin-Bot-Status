@@ -5,6 +5,7 @@ description = "Pallas-Bot 官方扩展：牛牛在吗、报数与离线邮件通
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12,<4.0"
+keywords = ["min_pallas_version=4.5.0"]
 dependencies = [
     "aiosmtplib>=5.1.2",
     "httpx[socks]>=0.28.1",

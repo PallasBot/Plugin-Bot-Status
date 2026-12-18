@@ -3,6 +3,10 @@
 本文件依据 git tag 历史整理，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 新提交合入后请在 `## [Unreleased]` 下记录，发布时随版本 tag 归档。
 
+## [Unreleased]
+
+- 声明最低支持 Pallas-Bot 4.5.0。
+
 ## [4.0.34] - 2026-12-15
 
 - chore(deps): 声明 aiosmtplib、anyio、certifi、msgpack、multidict 运行时安全下限
